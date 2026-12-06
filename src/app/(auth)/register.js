@@ -45,7 +45,7 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       await registerUser(name.trim(), email.trim(), password);
-      router.replace("/home");
+      router.replace("/");
     } catch (error) {
       setFormError(getFriendlyAuthError(error));
     } finally {

@@ -43,7 +43,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await loginUser(email.trim(), password);
-      router.replace("/home"); // go to the app (replace = cannot go "back" to login)
+      router.replace("/");
     } catch (error) {
       setFormError(getFriendlyAuthError(error));
     } finally {
