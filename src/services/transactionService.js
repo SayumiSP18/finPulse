@@ -3,15 +3,16 @@
 // Collection: "transactions". Every document has a userId, so users only see their own.
 
 import {
-    collection,
-    deleteDoc,
-    doc,
-    onSnapshot,
-    query,
-    serverTimestamp,
-    setDoc,
-    updateDoc,
-    where,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
 } from "firebase/firestore";
 import { db } from "./firebase";
 
@@ -65,4 +66,10 @@ export function subscribeToTransactions(userId, onData, onError) {
     },
     onError,
   );
+}
+
+// READ ONE: used by the Edit screen. Returns the transaction, or null if not found.
+export async function getTransactionById(transactionId) {
+  const snapshot = await getDoc(doc(db, "transactions", transactionId));
+  return snapshot.exists() ? snapshot.data() : null;
 }
