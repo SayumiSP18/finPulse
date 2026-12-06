@@ -30,10 +30,22 @@ export async function registerUser(name, email, password) {
   return user;
 }
 
-// LOGIN
+// LOGIN (also makes sure the user's profile document exists)
 export async function loginUser(email, password) {
   const result = await signInWithEmailAndPassword(auth, email, password);
-  return result.user;
+  const user = result.user;
+
+  try {
+    await setDoc(
+      doc(db, "users", user.uid),
+      { uid: user.uid, name: user.displayName || "", email: user.email },
+      { merge: true }, // adds missing fields without erasing existing ones
+    );
+  } catch (e) {
+    // A profile problem must never block the login
+  }
+
+  return user;
 }
 
 // LOGOUT
