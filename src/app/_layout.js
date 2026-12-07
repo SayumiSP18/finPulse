@@ -1,28 +1,20 @@
 // src/app/_layout.js
-// The root layout. It also acts as a security guard:
-//  - logged-out users are sent to the login screen
-//  - logged-in users are kept out of the login/register screens
+// Root layout: provides global state to every screen AND guards the routes.
 
 import { Stack, useRouter, useSegments } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { colors } from "../constants/theme";
-import { listenToAuthChanges } from "../services/authService";
+import { AuthProvider, useAuth } from "../context/AuthContext";
+import { BudgetProvider } from "../context/BudgetContext";
+import { TransactionProvider } from "../context/TransactionContext";
 import "../services/firebase"; // start Firebase first
 
-export default function RootLayout() {
-  const [user, setUser] = useState(null);
-  const [initializing, setInitializing] = useState(true);
+// Must be INSIDE <AuthProvider> so it can call useAuth()
+function RootNavigator() {
+  const { user, initializing } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-
-  useEffect(() => {
-    const unsubscribe = listenToAuthChanges((firebaseUser) => {
-      setUser(firebaseUser);
-      setInitializing(false);
-    });
-    return unsubscribe;
-  }, []);
 
   useEffect(() => {
     if (initializing) return;
@@ -52,4 +44,16 @@ export default function RootLayout() {
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <TransactionProvider>
+        <BudgetProvider>
+          <RootNavigator />
+        </BudgetProvider>
+      </TransactionProvider>
+    </AuthProvider>
+  );
 }

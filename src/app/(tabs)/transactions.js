@@ -1,9 +1,9 @@
 // src/app/(tabs)/transactions.js
-// Shows all of the user's transactions, updating live from Firestore.
+// Shows all of the user's transactions (data comes from TransactionContext).
 
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -14,34 +14,11 @@ import {
 } from "react-native";
 import TransactionItem from "../../components/TransactionItem";
 import { colors, fontSize, shadow, spacing } from "../../constants/theme";
-import { auth } from "../../services/firebase";
-import { subscribeToTransactions } from "../../services/transactionService";
+import { useTransactions } from "../../context/TransactionContext";
 
 export default function TransactionsScreen() {
   const router = useRouter();
-  const userId = auth.currentUser?.uid;
-
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // Start listening to Firestore when the screen opens; stop when it closes
-  useEffect(() => {
-    if (!userId) return;
-    const unsubscribe = subscribeToTransactions(
-      userId,
-      (list) => {
-        setTransactions(list);
-        setError("");
-        setLoading(false);
-      },
-      () => {
-        setError("Could not load transactions. Check your connection.");
-        setLoading(false);
-      },
-    );
-    return unsubscribe;
-  }, [userId]);
+  const { transactions, loading, error } = useTransactions();
 
   // useCallback keeps the same function between renders (helps the memo() rows)
   const openEdit = useCallback(

@@ -10,15 +10,16 @@ import {
     shadow,
     spacing,
 } from "../../constants/theme";
-import { logoutUser } from "../../services/authService";
-import { auth } from "../../services/firebase";
+import { useAuth } from "../../context/AuthContext";
 
 export default function ProfileScreen() {
-  const user = auth.currentUser;
+  //   const user = auth.currentUser;
+  const { user, logout } = useAuth();
   const name = user?.displayName || "User";
 
   const handleLogout = async () => {
-    await logoutUser();
+    // await logoutUser();
+    await logout();
     // No navigation code needed: the root layout notices the logout and redirects to login.
   };
 

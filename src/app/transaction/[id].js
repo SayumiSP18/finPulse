@@ -12,15 +12,14 @@ import {
 } from "react-native";
 import TransactionForm from "../../components/TransactionForm";
 import { colors, fontSize, radius, spacing } from "../../constants/theme";
-import {
-    deleteTransaction,
-    getTransactionById,
-    updateTransaction,
-} from "../../services/transactionService";
+import { useTransactions } from "../../context/TransactionContext";
+import { getTransactionById } from "../../services/transactionService";
 
 export default function EditTransactionScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
+
+  const { updateTransaction, deleteTransaction } = useTransactions();
 
   const [transaction, setTransaction] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
