@@ -1,0 +1,89 @@
+// src/utils/calculations.js
+// All financial maths lives here, so screens stay simple.
+// A month is written as 'YYYY-MM' (e.g. '2026-12').
+
+import { todayString } from "./formatters";
+
+export const WARNING_THRESHOLD = 0.8; // warn at 80% of a budget
+
+// The current month, e.g. '2026-12'
+export function currentMonthKey() {
+  return todayString().slice(0, 7);
+}
+
+// Move a month forward or back: shiftMonth('2026-12', -1) -> '2026-11'
+export function shiftMonth(monthKey, delta) {
+  const [year, month] = monthKey.split("-").map(Number);
+  const date = new Date(year, month - 1 + delta, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// '2026-12' -> 'December 2026'
+export function monthLabel(monthKey) {
+  const [year, month] = monthKey.split("-").map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+// Keep only the transactions that happened in a month
+export function filterByMonth(transactions, monthKey) {
+  return transactions.filter((t) => t.date && t.date.startsWith(monthKey));
+}
+
+// { income, expense, balance } for one month
+export function getMonthlyTotals(transactions, monthKey) {
+  let income = 0;
+  let expense = 0;
+  filterByMonth(transactions, monthKey).forEach((t) => {
+    if (t.type === "income") income += t.amount;
+    else expense += t.amount;
+  });
+  return { income, expense, balance: income - expense };
+}
+
+// { Food: 1200, Transport: 450, ... } (expenses only)
+export function getSpendingByCategory(transactions, monthKey) {
+  const result = {};
+  filterByMonth(transactions, monthKey).forEach((t) => {
+    if (t.type === "expense") {
+      result[t.category] = (result[t.category] || 0) + t.amount;
+    }
+  });
+  return result;
+}
+
+// How is spending compared to a budget?
+// status: 'ok' | 'warning' | 'exceeded'
+export function getBudgetStatus(spent, budget) {
+  const percent = budget > 0 ? (spent / budget) * 100 : 0;
+  const remaining = budget - spent;
+
+  let status = "ok";
+  if (spent > budget) status = "exceeded";
+  else if (percent >= WARNING_THRESHOLD * 100) status = "warning";
+
+  return { percent, remaining, status };
+}
+
+// A list of warnings for the banner at the top of the Budgets screen
+export function getBudgetAlerts(monthBudgets, totalSpent, spendingByCategory) {
+  const alerts = [];
+  monthBudgets.forEach((b) => {
+    const isOverall = b.category === "overall";
+    const spent = isOverall ? totalSpent : spendingByCategory[b.category] || 0;
+    const { status, percent } = getBudgetStatus(spent, b.amount);
+    if (status !== "ok") {
+      alerts.push({
+        key: b.id,
+        status,
+        message:
+          status === "exceeded"
+            ? `You have exceeded your ${isOverall ? "monthly" : b.category} budget.`
+            : `You have used ${Math.round(percent)}% of your ${isOverall ? "monthly" : b.category} budget.`,
+      });
+    }
+  });
+  return alerts;
+}
