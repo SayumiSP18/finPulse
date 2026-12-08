@@ -2,6 +2,7 @@
 // All financial maths lives here, so screens stay simple.
 // A month is written as 'YYYY-MM' (e.g. '2026-12').
 
+import { expenseCategories } from "../constants/categories";
 import { todayString } from "./formatters";
 
 export const WARNING_THRESHOLD = 0.8; // warn at 80% of a budget
@@ -86,4 +87,42 @@ export function getBudgetAlerts(monthBudgets, totalSpent, spendingByCategory) {
     }
   });
   return alerts;
+}
+
+// 'Dec' for '2026-12'
+export function monthShortLabel(monthKey) {
+  const [year, month] = monthKey.split("-").map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", {
+    month: "short",
+  });
+}
+
+// Income and expense for each of the last N months (oldest first), for the bar chart
+export function getMonthlySeries(transactions, count = 6) {
+  const current = currentMonthKey();
+  const series = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const key = shiftMonth(current, -i);
+    const { income, expense } = getMonthlyTotals(transactions, key);
+    series.push({ month: key, label: monthShortLabel(key), income, expense });
+  }
+  return series;
+}
+
+// Expense categories for one month with amount, percent and colour (biggest first)
+export function getCategoryBreakdown(transactions, monthKey) {
+  const spending = getSpendingByCategory(transactions, monthKey);
+  const total = Object.values(spending).reduce((sum, value) => sum + value, 0);
+
+  return Object.keys(spending)
+    .map((name) => {
+      const meta = expenseCategories.find((c) => c.name === name);
+      return {
+        name,
+        amount: spending[name],
+        percent: total > 0 ? (spending[name] / total) * 100 : 0,
+        color: meta ? meta.color : "#6B7280",
+      };
+    })
+    .sort((a, b) => b.amount - a.amount);
 }

@@ -52,3 +52,11 @@ export function formatDate(text) {
     year: "numeric",
   });
 }
+
+// 100000 -> "100K", 2500000 -> "2.5M" (for small chart labels)
+export function formatCompact(amount) {
+  const n = Number(amount) || 0;
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+  return String(Math.round(n));
+}
