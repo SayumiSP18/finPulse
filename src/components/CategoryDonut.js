@@ -6,7 +6,8 @@
 // The dash length = the slice's share of the circle's length (circumference).
 
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, G } from "react-native-svg";
+// import Svg, { Circle, G } from "react-native-svg";
+import Svg, { Circle } from "react-native-svg";
 import { colors, fontSize, spacing } from "../constants/theme";
 import { formatCompact, formatCurrency } from "../utils/formatters";
 
@@ -28,36 +29,38 @@ export default function CategoryDonut({ data }) {
   return (
     <View>
       <View style={styles.donutWrap}>
-        <Svg width={SIZE} height={SIZE}>
-          <G rotation="-90" origin={`${CENTER}, ${CENTER}`}>
-            {/* Grey background ring */}
-            <Circle
-              cx={CENTER}
-              cy={CENTER}
-              r={RADIUS}
-              stroke={colors.border}
-              strokeWidth={STROKE}
-              fill="none"
-            />
-            {data.map((item) => {
-              const length = (item.amount / total) * CIRCUMFERENCE;
-              const slice = (
-                <Circle
-                  key={item.name}
-                  cx={CENTER}
-                  cy={CENTER}
-                  r={RADIUS}
-                  stroke={item.color}
-                  strokeWidth={STROKE}
-                  fill="none"
-                  strokeDasharray={`${length} ${CIRCUMFERENCE - length}`}
-                  strokeDashoffset={-offset}
-                />
-              );
-              offset += length;
-              return slice;
-            })}
-          </G>
+        <Svg
+          width={SIZE}
+          height={SIZE}
+          style={{ transform: [{ rotate: "-90deg" }] }}
+        >
+          {/* Grey background ring */}
+          <Circle
+            cx={CENTER}
+            cy={CENTER}
+            r={RADIUS}
+            stroke={colors.border}
+            strokeWidth={STROKE}
+            fill="none"
+          />
+          {data.map((item) => {
+            const length = (item.amount / total) * CIRCUMFERENCE;
+            const slice = (
+              <Circle
+                key={item.name}
+                cx={CENTER}
+                cy={CENTER}
+                r={RADIUS}
+                stroke={item.color}
+                strokeWidth={STROKE}
+                fill="none"
+                strokeDasharray={`${length} ${CIRCUMFERENCE - length}`}
+                strokeDashoffset={-offset}
+              />
+            );
+            offset += length;
+            return slice;
+          })}
         </Svg>
 
         {/* Text in the middle of the donut */}
