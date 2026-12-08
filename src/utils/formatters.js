@@ -60,3 +60,14 @@ export function formatCompact(amount) {
   if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "K";
   return String(Math.round(n));
 }
+
+// "2026-12-06" -> "Sunday, 6 Dec 2026"
+export function formatLongDate(text) {
+  const [y, m, d] = text.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}

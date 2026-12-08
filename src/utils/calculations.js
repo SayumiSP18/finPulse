@@ -3,7 +3,8 @@
 // A month is written as 'YYYY-MM' (e.g. '2026-12').
 
 import { expenseCategories } from "../constants/categories";
-import { todayString } from "./formatters";
+// import { todayString } from "./formatters";
+import { toDateString, todayString } from "./formatters";
 
 export const WARNING_THRESHOLD = 0.8; // warn at 80% of a budget
 
@@ -97,12 +98,15 @@ export function monthShortLabel(monthKey) {
   });
 }
 
-// Income and expense for each of the last N months (oldest first), for the bar chart
-export function getMonthlySeries(transactions, count = 6) {
-  const current = currentMonthKey();
+// Income and expense for each of the last N months (oldest first), ending at endMonthKey
+export function getMonthlySeries(
+  transactions,
+  count = 6,
+  endMonthKey = currentMonthKey(),
+) {
   const series = [];
   for (let i = count - 1; i >= 0; i--) {
-    const key = shiftMonth(current, -i);
+    const key = shiftMonth(endMonthKey, -i);
     const { income, expense } = getMonthlyTotals(transactions, key);
     series.push({ month: key, label: monthShortLabel(key), income, expense });
   }
@@ -125,4 +129,86 @@ export function getCategoryBreakdown(transactions, monthKey) {
       };
     })
     .sort((a, b) => b.amount - a.amount);
+}
+
+// ---------- Date ranges for reports ----------
+
+// addDays('2026-12-06', 1) -> '2026-12-07'
+export function addDays(dateString, days) {
+  const [y, m, d] = dateString.split("-").map(Number);
+  return toDateString(new Date(y, m - 1, d + days));
+}
+
+// The Monday of the week that contains the date
+export function startOfWeek(dateString) {
+  const [y, m, d] = dateString.split("-").map(Number);
+  const sinceMonday = (new Date(y, m - 1, d).getDay() + 6) % 7; // Mon = 0 ... Sun = 6
+  return addDays(dateString, -sinceMonday);
+}
+
+// Number of days in a month, e.g. daysInMonth('2026-12') -> 31
+export function daysInMonth(monthKey) {
+  const [y, m] = monthKey.split("-").map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+// Transactions between two dates (inclusive). Dates are 'YYYY-MM-DD' text, so
+// comparing them as text works correctly.
+export function filterByRange(transactions, start, end) {
+  return transactions.filter((t) => t.date >= start && t.date <= end);
+}
+
+// Totals for any list of transactions
+export function getTotals(list) {
+  let income = 0;
+  let expense = 0;
+  list.forEach((t) => {
+    if (t.type === "income") income += t.amount;
+    else expense += t.amount;
+  });
+  return { income, expense, balance: income - expense, count: list.length };
+}
+
+// Category breakdown for any list of transactions (expenses only, biggest first)
+export function getCategoryBreakdownFromList(list) {
+  const spending = {};
+  list.forEach((t) => {
+    if (t.type === "expense") {
+      spending[t.category] = (spending[t.category] || 0) + t.amount;
+    }
+  });
+  const total = Object.values(spending).reduce((sum, value) => sum + value, 0);
+
+  return Object.keys(spending)
+    .map((name) => {
+      const meta = expenseCategories.find((c) => c.name === name);
+      return {
+        name,
+        amount: spending[name],
+        percent: total > 0 ? (spending[name] / total) * 100 : 0,
+        color: meta ? meta.color : "#6B7280",
+      };
+    })
+    .sort((a, b) => b.amount - a.amount);
+}
+
+// One entry per day, starting at startDate (used for the weekly chart)
+export function getDailySeries(transactions, startDate, days = 7) {
+  const series = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(startDate, i);
+    const { income, expense } = getTotals(
+      transactions.filter((t) => t.date === date),
+    );
+    const [y, m, d] = date.split("-").map(Number);
+    series.push({
+      month: date, // used as the chart's unique key
+      label: new Date(y, m - 1, d).toLocaleDateString("en-GB", {
+        weekday: "short",
+      }),
+      income,
+      expense,
+    });
+  }
+  return series;
 }
