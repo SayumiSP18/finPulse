@@ -6,13 +6,13 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import Button from "../../components/Button";
 import CategoryChip from "../../components/CategoryChip";
@@ -21,6 +21,7 @@ import { expenseCategories } from "../../constants/categories";
 import { colors, fontSize, radius, spacing } from "../../constants/theme";
 import { useBudgets } from "../../context/BudgetContext";
 import { monthLabel } from "../../utils/calculations";
+import { parseAmount } from "../../utils/validation";
 
 // "Overall" = the whole month's budget. It is saved with the category 'overall'.
 const overallOption = {
@@ -56,8 +57,8 @@ export default function SetBudgetScreen() {
 
   const handleSave = async () => {
     setError("");
-    const number = Number(amount);
-    if (!amount || isNaN(number) || number <= 0) {
+    const number = parseAmount(amount);
+    if (!amount || !isFinite(number) || number <= 0) {
       setAmountError("Enter an amount greater than 0");
       return;
     }

@@ -3,24 +3,24 @@
 //   initial  = existing transaction (Edit) or null (Add)
 //   onSubmit = function called with the valid form data
 //   children = extra content shown under the button (the Delete section on Edit)
-
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { expenseCategories, incomeCategories } from "../constants/categories";
 import { colors, fontSize, radius, spacing } from "../constants/theme";
 import {
-    daysAgoString,
-    isValidDateString,
-    todayString,
+  daysAgoString,
+  isValidDateString,
+  todayString,
 } from "../utils/formatters";
+import { parseAmount } from "../utils/validation";
 import Button from "./Button";
 import CategoryChip from "./CategoryChip";
 import InputField from "./InputField";
@@ -50,8 +50,8 @@ export default function TransactionForm({
 
   const validate = () => {
     const newErrors = {};
-    const number = Number(amount);
-    if (!amount || isNaN(number) || number <= 0)
+    const number = parseAmount(amount);
+    if (!amount || !isFinite(number) || number <= 0)
       newErrors.amount = "Enter an amount greater than 0";
     if (!category) newErrors.category = "Choose a category";
     if (!isValidDateString(date))
@@ -64,7 +64,7 @@ export default function TransactionForm({
     if (!validate()) return;
     onSubmit({
       type,
-      amount: Number(amount),
+      amount: parseAmount(amount),
       category,
       description: description.trim(),
       date,
