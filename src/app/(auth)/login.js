@@ -1,33 +1,38 @@
 // src/app/(auth)/login.js
+// Login with email + password, "Forgot password?" and "Continue with Google".
 
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import Button from "../../components/Button";
 import InputField from "../../components/InputField";
-import { colors, fontSize, radius, spacing } from "../../constants/theme";
+import { fontSize, radius, spacing } from "../../constants/theme";
+import { useTheme } from "../../context/ThemeContext";
 import { getFriendlyAuthError, loginUser } from "../../services/authService";
+import { signInWithGoogle } from "../../services/googleSignIn";
 import { isValidEmail } from "../../utils/validation";
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { colors, dark } = useTheme();
 
-  // State = data the screen remembers and re-draws when it changes
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
-  // Check the form BEFORE calling Firebase
   const validate = () => {
     const newErrors = {};
     if (!isValidEmail(email)) newErrors.email = "Enter a valid email address";
@@ -47,13 +52,27 @@ export default function LoginScreen() {
     } catch (error) {
       setFormError(getFriendlyAuthError(error));
     } finally {
-      setLoading(false); // always stop the spinner
+      setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setFormError("");
+    setGoogleLoading(true);
+    try {
+      const user = await signInWithGoogle();
+      if (user) router.replace("/"); // null = user closed the Google window
+    } catch (error) {
+      // Firebase errors have a code; our own errors (e.g. Expo Go) just have a message
+      setFormError(error?.code ? getFriendlyAuthError(error) : error.message);
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
@@ -61,14 +80,28 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <View style={styles.logo}>
+          <View style={[styles.logo, { backgroundColor: colors.primary }]}>
             <Ionicons name="wallet" size={36} color={colors.white} />
           </View>
-          <Text style={styles.appName}>FinPulse</Text>
-          <Text style={styles.subtitle}>Track your money, simply.</Text>
+          <Text style={[styles.appName, { color: colors.text }]}>FinPulse</Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+            Track your money, simply.
+          </Text>
         </View>
 
-        {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+        {formError ? (
+          <Text
+            style={[
+              styles.formError,
+              {
+                backgroundColor: dark ? "#450A0A" : "#FEE2E2",
+                color: colors.expense,
+              },
+            ]}
+          >
+            {formError}
+          </Text>
+        ) : null}
 
         <InputField
           label="Email"
@@ -88,11 +121,57 @@ export default function LoginScreen() {
           secureTextEntry
         />
 
-        <Button title="Log In" onPress={handleLogin} loading={loading} />
+        <Link
+          href="/forgot-password"
+          style={[styles.link, styles.forgot, { color: colors.primary }]}
+        >
+          Forgot password?
+        </Link>
+
+        <Button
+          title="Log In"
+          onPress={handleLogin}
+          loading={loading}
+          disabled={googleLoading}
+        />
+
+        {/* ---- or ---- */}
+        <View style={styles.dividerRow}>
+          <View style={[styles.line, { backgroundColor: colors.border }]} />
+          <Text style={[styles.or, { color: colors.textMuted }]}>or</Text>
+          <View style={[styles.line, { backgroundColor: colors.border }]} />
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.googleBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+            (googleLoading || loading) && styles.disabled,
+          ]}
+          onPress={handleGoogle}
+          disabled={googleLoading || loading}
+          activeOpacity={0.8}
+        >
+          {googleLoading ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <>
+              <Ionicons name="logo-google" size={20} color="#DB4437" />
+              <Text style={[styles.googleText, { color: colors.text }]}>
+                Continue with Google
+              </Text>
+            </>
+          )}
+        </TouchableOpacity>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account? </Text>
-          <Link href="/register" style={styles.link}>
+          <Text style={[styles.footerText, { color: colors.textMuted }]}>
+            Don't have an account?{" "}
+          </Text>
+          <Link
+            href="/register"
+            style={[styles.link, { color: colors.primary }]}
+          >
             Register
           </Link>
         </View>
@@ -102,14 +181,13 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   container: { flexGrow: 1, justifyContent: "center", padding: spacing.xl },
   header: { alignItems: "center", marginBottom: spacing.xxl },
   logo: {
     width: 72,
     height: 72,
     borderRadius: radius.lg,
-    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.md,
@@ -117,16 +195,12 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: fontSize.heading,
     fontWeight: "700",
-    color: colors.text,
   },
   subtitle: {
     fontSize: fontSize.body,
-    color: colors.textMuted,
     marginTop: spacing.xs,
   },
   formError: {
-    backgroundColor: "#FEE2E2",
-    color: colors.expense,
     padding: spacing.md,
     borderRadius: radius.md,
     marginBottom: spacing.lg,
@@ -137,6 +211,32 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: spacing.xl,
   },
-  footerText: { color: colors.textMuted, fontSize: fontSize.body },
-  link: { color: colors.primary, fontWeight: "600", fontSize: fontSize.body },
+  footerText: { fontSize: fontSize.body },
+  link: { fontWeight: "600", fontSize: fontSize.body },
+  forgot: {
+    alignSelf: "flex-end",
+    marginTop: -spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: spacing.lg,
+  },
+  line: { flex: 1, height: 1 },
+  or: { marginHorizontal: spacing.md, fontSize: fontSize.body },
+  googleBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 14,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+  },
+  googleText: {
+    marginLeft: spacing.sm,
+    fontSize: fontSize.subtitle,
+    fontWeight: "600",
+  },
+  disabled: { opacity: 0.6 },
 });

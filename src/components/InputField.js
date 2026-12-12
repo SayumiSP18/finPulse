@@ -4,13 +4,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { colors, fontSize, radius, spacing } from "../constants/theme";
+import { fontSize, radius, spacing } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 
 export default function InputField({
   label,
@@ -18,15 +19,22 @@ export default function InputField({
   secureTextEntry = false,
   ...inputProps
 }) {
+  const { colors } = useTheme();
   const [hidden, setHidden] = useState(secureTextEntry);
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
 
-      <View style={[styles.box, error && styles.boxError]}>
+      <View
+        style={[
+          styles.box,
+          { backgroundColor: colors.card, borderColor: colors.border },
+          error ? { borderColor: colors.expense } : null,
+        ]}
+      >
         <TextInput
-          style={styles.input}
+          style={[styles.input, { color: colors.text }]}
           placeholderTextColor={colors.textMuted}
           secureTextEntry={hidden}
           {...inputProps}
@@ -42,7 +50,9 @@ export default function InputField({
         )}
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, { color: colors.expense }]}>{error}</Text>
+      ) : null}
     </View>
   );
 }
@@ -52,27 +62,21 @@ const styles = StyleSheet.create({
   label: {
     fontSize: fontSize.body,
     fontWeight: "600",
-    color: colors.text,
     marginBottom: spacing.sm,
   },
   box: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
   },
-  boxError: { borderColor: colors.expense },
   input: {
     flex: 1,
     paddingVertical: 12,
     fontSize: fontSize.subtitle,
-    color: colors.text,
   },
   error: {
-    color: colors.expense,
     fontSize: fontSize.small,
     marginTop: spacing.xs,
   },

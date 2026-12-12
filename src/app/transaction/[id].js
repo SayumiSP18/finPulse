@@ -4,20 +4,22 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import TransactionForm from "../../components/TransactionForm";
-import { colors, fontSize, radius, spacing } from "../../constants/theme";
+import { fontSize, radius, spacing } from "../../constants/theme";
+import { useTheme } from "../../context/ThemeContext";
 import { useTransactions } from "../../context/TransactionContext";
 import { getTransactionById } from "../../services/transactionService";
 
 export default function EditTransactionScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { colors, dark } = useTheme();
 
   const { updateTransaction, deleteTransaction } = useTransactions();
 
@@ -25,14 +27,17 @@ export default function EditTransactionScreen() {
   const [loadingData, setLoadingData] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState(false); // shows "Are you sure?" under the form
+  const [confirming, setConfirming] = useState(false);
 
-  // Load the transaction when the screen opens
   useEffect(() => {
     const load = async () => {
+      if (!id) {
+        setLoadingData(false);
+        return;
+      }
       try {
         setTransaction(await getTransactionById(id));
-      } catch (e) {
+      } catch {
         setError("Could not load this transaction.");
       } finally {
         setLoadingData(false);
@@ -42,12 +47,13 @@ export default function EditTransactionScreen() {
   }, [id]);
 
   const handleUpdate = async (data) => {
+    if (!id) return;
     setError("");
     setSaving(true);
     try {
       await updateTransaction(id, data);
       router.back();
-    } catch (e) {
+    } catch {
       setError("Could not update the transaction. Please try again.");
     } finally {
       setSaving(false);
@@ -55,12 +61,13 @@ export default function EditTransactionScreen() {
   };
 
   const handleDelete = async () => {
+    if (!id) return;
     setError("");
     setSaving(true);
     try {
       await deleteTransaction(id);
       router.back();
-    } catch (e) {
+    } catch {
       setError("Could not delete the transaction. Please try again.");
       setConfirming(false);
     } finally {
@@ -70,7 +77,7 @@ export default function EditTransactionScreen() {
 
   if (loadingData) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -78,8 +85,10 @@ export default function EditTransactionScreen() {
 
   if (!transaction) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.notFound}>{error || "Transaction not found."}</Text>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Text style={[styles.notFound, { color: colors.textMuted }]}>
+          {error || "Transaction not found."}
+        </Text>
       </View>
     );
   }
@@ -92,32 +101,50 @@ export default function EditTransactionScreen() {
       loading={saving}
       errorMessage={error}
     >
-      {/* Delete section: first tap asks for confirmation */}
       {!confirming ? (
         <TouchableOpacity
           style={styles.deleteBtn}
           onPress={() => setConfirming(true)}
         >
-          <Text style={styles.deleteText}>Delete Transaction</Text>
+          <Text style={[styles.deleteText, { color: colors.expense }]}>
+            Delete Transaction
+          </Text>
         </TouchableOpacity>
       ) : (
-        <View style={styles.confirmBox}>
-          <Text style={styles.confirmText}>
+        <View
+          style={[
+            styles.confirmBox,
+            { backgroundColor: dark ? "#450A0A" : "#FEE2E2" },
+          ]}
+        >
+          <Text style={[styles.confirmText, { color: colors.text }]}>
             Delete this transaction? This cannot be undone.
           </Text>
           <View style={styles.confirmRow}>
             <TouchableOpacity
-              style={[styles.confirmBtn, styles.cancel]}
+              style={[
+                styles.confirmBtn,
+                styles.cancel,
+                { backgroundColor: colors.card },
+              ]}
               onPress={() => setConfirming(false)}
             >
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={[styles.cancelText, { color: colors.text }]}>
+                Cancel
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.confirmBtn, styles.confirmDelete]}
+              style={[
+                styles.confirmBtn,
+                styles.confirmDelete,
+                { backgroundColor: colors.expense },
+              ]}
               onPress={handleDelete}
               disabled={saving}
             >
-              <Text style={styles.confirmDeleteText}>Yes, delete</Text>
+              <Text style={[styles.confirmDeleteText, { color: colors.white }]}>
+                Yes, delete
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -131,27 +158,23 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
-  notFound: { color: colors.textMuted, fontSize: fontSize.subtitle },
+  notFound: { fontSize: fontSize.subtitle },
   deleteBtn: {
     marginTop: spacing.lg,
     alignItems: "center",
     padding: spacing.md,
   },
   deleteText: {
-    color: colors.expense,
     fontSize: fontSize.subtitle,
     fontWeight: "600",
   },
   confirmBox: {
     marginTop: spacing.lg,
     padding: spacing.lg,
-    backgroundColor: "#FEE2E2",
     borderRadius: radius.md,
   },
   confirmText: {
-    color: colors.text,
     textAlign: "center",
     marginBottom: spacing.md,
   },
@@ -162,8 +185,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: "center",
   },
-  cancel: { backgroundColor: colors.white, marginRight: spacing.sm },
-  cancelText: { color: colors.text, fontWeight: "600" },
-  confirmDelete: { backgroundColor: colors.expense, marginLeft: spacing.sm },
-  confirmDeleteText: { color: colors.white, fontWeight: "600" },
+  cancel: { marginRight: spacing.sm },
+  cancelText: { fontWeight: "600" },
+  confirmDelete: { marginLeft: spacing.sm },
+  confirmDeleteText: { fontWeight: "600" },
 });

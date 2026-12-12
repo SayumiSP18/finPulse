@@ -5,30 +5,32 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import BudgetProgressBar from "../../components/BudgetProgressBar";
 import Button from "../../components/Button";
 import { expenseCategories } from "../../constants/categories";
-import { colors, fontSize, radius, spacing } from "../../constants/theme";
+import { fontSize, radius, spacing } from "../../constants/theme";
 import { useBudgets } from "../../context/BudgetContext";
+import { useTheme } from "../../context/ThemeContext";
 import { useTransactions } from "../../context/TransactionContext";
 import {
-    currentMonthKey,
-    getBudgetAlerts,
-    getMonthlyTotals,
-    getSpendingByCategory,
-    monthLabel,
-    shiftMonth,
+  currentMonthKey,
+  getBudgetAlerts,
+  getMonthlyTotals,
+  getSpendingByCategory,
+  monthLabel,
+  shiftMonth,
 } from "../../utils/calculations";
 
 export default function BudgetsScreen() {
   const router = useRouter();
+  const { colors, dark } = useTheme();
   const { budgets, loading: budgetsLoading, error } = useBudgets();
   const { transactions, loading: transactionsLoading } = useTransactions();
   const [month, setMonth] = useState(currentMonthKey());
@@ -58,7 +60,7 @@ export default function BudgetsScreen() {
 
   if (budgetsLoading || transactionsLoading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -67,7 +69,10 @@ export default function BudgetsScreen() {
   const noBudgets = !data.overall && data.categoryBudgets.length === 0;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Month selector */}
       <View style={styles.monthRow}>
         <TouchableOpacity
@@ -76,7 +81,9 @@ export default function BudgetsScreen() {
         >
           <Ionicons name="chevron-back" size={22} color={colors.primary} />
         </TouchableOpacity>
-        <Text style={styles.monthText}>{monthLabel(month)}</Text>
+        <Text style={[styles.monthText, { color: colors.text }]}>
+          {monthLabel(month)}
+        </Text>
         <TouchableOpacity
           onPress={() => setMonth(shiftMonth(month, 1))}
           style={styles.arrow}
@@ -85,7 +92,9 @@ export default function BudgetsScreen() {
         </TouchableOpacity>
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, { color: colors.expense }]}>{error}</Text>
+      ) : null}
 
       {/* Warning banners */}
       {data.alerts.map((a) => (
@@ -93,7 +102,16 @@ export default function BudgetsScreen() {
           key={a.key}
           style={[
             styles.alert,
-            a.status === "exceeded" ? styles.alertRed : styles.alertAmber,
+            {
+              backgroundColor:
+                a.status === "exceeded"
+                  ? dark
+                    ? "#450A0A"
+                    : "#FEE2E2"
+                  : dark
+                    ? "#451A03"
+                    : "#FEF3C7",
+            },
           ]}
         >
           <Ionicons
@@ -101,7 +119,9 @@ export default function BudgetsScreen() {
             size={20}
             color={a.status === "exceeded" ? colors.expense : colors.warning}
           />
-          <Text style={styles.alertText}>{a.message}</Text>
+          <Text style={[styles.alertText, { color: colors.text }]}>
+            {a.message}
+          </Text>
         </View>
       ))}
 
@@ -112,10 +132,10 @@ export default function BudgetsScreen() {
             size={56}
             color={colors.textMuted}
           />
-          <Text style={styles.emptyTitle}>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
             No budgets for {monthLabel(month)}
           </Text>
-          <Text style={styles.emptyText}>
+          <Text style={[styles.emptyText, { color: colors.textMuted }]}>
             Set a monthly budget to track your spending.
           </Text>
         </View>
@@ -135,7 +155,9 @@ export default function BudgetsScreen() {
 
       {/* Category budgets */}
       {data.categoryBudgets.length > 0 && (
-        <Text style={styles.sectionTitle}>Category budgets</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          Category budgets
+        </Text>
       )}
       {data.categoryBudgets.map((b) => {
         const meta = expenseCategories.find((c) => c.name === b.category) || {
@@ -165,13 +187,12 @@ export default function BudgetsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: 40 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
   monthRow: {
     flexDirection: "row",
@@ -183,10 +204,8 @@ const styles = StyleSheet.create({
   monthText: {
     fontSize: fontSize.title,
     fontWeight: "700",
-    color: colors.text,
   },
   error: {
-    color: colors.expense,
     textAlign: "center",
     marginBottom: spacing.md,
   },
@@ -197,26 +216,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginBottom: spacing.sm,
   },
-  alertAmber: { backgroundColor: "#FEF3C7" },
-  alertRed: { backgroundColor: "#FEE2E2" },
   alertText: {
     flex: 1,
     marginLeft: spacing.sm,
-    color: colors.text,
     fontSize: fontSize.body,
   },
   empty: { alignItems: "center", marginVertical: spacing.xxl },
   emptyTitle: {
     fontSize: fontSize.subtitle,
     fontWeight: "700",
-    color: colors.text,
     marginTop: spacing.lg,
   },
-  emptyText: { color: colors.textMuted, marginTop: spacing.xs },
+  emptyText: { marginTop: spacing.xs },
   sectionTitle: {
     fontSize: fontSize.subtitle,
     fontWeight: "700",
-    color: colors.text,
     marginVertical: spacing.md,
   },
   addButton: { marginTop: spacing.lg },

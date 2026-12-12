@@ -6,10 +6,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { expenseCategories, incomeCategories } from "../constants/categories";
-import { colors, fontSize, radius, shadow, spacing } from "../constants/theme";
+import { fontSize, radius, shadow, spacing } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { formatCurrency, formatDate } from "../utils/formatters";
 
 function TransactionItem({ item, onPress }) {
+  const { colors } = useTheme();
   const isIncome = item.type === "income";
   const list = isIncome ? incomeCategories : expenseCategories;
   const meta = list.find((c) => c.name === item.category) || {
@@ -19,7 +21,7 @@ function TransactionItem({ item, onPress }) {
 
   return (
     <TouchableOpacity
-      style={styles.row}
+      style={[styles.row, { backgroundColor: colors.card }]}
       onPress={() => onPress(item)}
       activeOpacity={0.8}
     >
@@ -28,8 +30,13 @@ function TransactionItem({ item, onPress }) {
       </View>
 
       <View style={styles.middle}>
-        <Text style={styles.category}>{item.category}</Text>
-        <Text style={styles.sub} numberOfLines={1}>
+        <Text style={[styles.category, { color: colors.text }]}>
+          {item.category}
+        </Text>
+        <Text
+          style={[styles.sub, { color: colors.textMuted }]}
+          numberOfLines={1}
+        >
           {item.description ? item.description + " · " : ""}
           {formatDate(item.date)}
         </Text>
@@ -54,7 +61,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
     marginBottom: spacing.sm,
@@ -71,8 +77,7 @@ const styles = StyleSheet.create({
   category: {
     fontSize: fontSize.subtitle,
     fontWeight: "600",
-    color: colors.text,
   },
-  sub: { fontSize: fontSize.small, color: colors.textMuted, marginTop: 2 },
+  sub: { fontSize: fontSize.small, marginTop: 2 },
   amount: { fontSize: fontSize.body, fontWeight: "700" },
 });

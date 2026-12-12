@@ -3,21 +3,23 @@
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import Button from "../../components/Button";
 import InputField from "../../components/InputField";
-import { colors, fontSize, radius, spacing } from "../../constants/theme";
+import { fontSize, radius, spacing } from "../../constants/theme";
+import { useTheme } from "../../context/ThemeContext";
 import { getFriendlyAuthError, registerUser } from "../../services/authService";
 import { isValidEmail, isValidPassword } from "../../utils/validation";
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { colors, dark } = useTheme();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,19 +57,33 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>Create account</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.text }]}>
+          Create account
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
           Start tracking your finances with FinPulse.
         </Text>
 
-        {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+        {formError ? (
+          <Text
+            style={[
+              styles.formError,
+              {
+                backgroundColor: dark ? "#450A0A" : "#FEE2E2",
+                color: colors.expense,
+              },
+            ]}
+          >
+            {formError}
+          </Text>
+        ) : null}
 
         <InputField
           label="Full name"
@@ -105,8 +121,10 @@ export default function RegisterScreen() {
         <Button title="Register" onPress={handleRegister} loading={loading} />
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Already have an account? </Text>
-          <Link href="/login" style={styles.link}>
+          <Text style={[styles.footerText, { color: colors.textMuted }]}>
+            Already have an account?{" "}
+          </Text>
+          <Link href="/login" style={[styles.link, { color: colors.primary }]}>
             Log in
           </Link>
         </View>
@@ -116,18 +134,15 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   container: { flexGrow: 1, justifyContent: "center", padding: spacing.xl },
-  title: { fontSize: fontSize.heading, fontWeight: "700", color: colors.text },
+  title: { fontSize: fontSize.heading, fontWeight: "700" },
   subtitle: {
     fontSize: fontSize.body,
-    color: colors.textMuted,
     marginTop: spacing.xs,
     marginBottom: spacing.xl,
   },
   formError: {
-    backgroundColor: "#FEE2E2",
-    color: colors.expense,
     padding: spacing.md,
     borderRadius: radius.md,
     marginBottom: spacing.lg,
@@ -138,6 +153,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: spacing.xl,
   },
-  footerText: { color: colors.textMuted, fontSize: fontSize.body },
-  link: { color: colors.primary, fontWeight: "600", fontSize: fontSize.body },
+  footerText: { fontSize: fontSize.body },
+  link: { fontWeight: "600", fontSize: fontSize.body },
 });

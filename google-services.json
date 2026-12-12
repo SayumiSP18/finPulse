@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "809981449794",
+    "project_id": "finpulse-2b9f2",
+    "storage_bucket": "finpulse-2b9f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809981449794:android:2d4d82d6955e344f1abfdb",
+        "android_client_info": {
+          "package_name": "com.sayumi.finpulse"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "809981449794-k1svh9k36glaa2slj16dalj6ac4h2sc4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sayumi.finpulse",
+            "certificate_hash": "f4f239a0022870983869f68a15e1042725878a58"
+          }
+        },
+        {
+          "client_id": "809981449794-j0ti7rs3isfddbjsuabc4kmepu434meq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBReufwe8bZS97cMqPf5gIvtnhrqDG9uvQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "809981449794-j0ti7rs3isfddbjsuabc4kmepu434meq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

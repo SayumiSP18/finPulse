@@ -1,13 +1,11 @@
-// src/components/Button.js
-// A reusable button. variant: 'primary' (filled) or 'outline'.
-
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
 } from "react-native";
-import { colors, fontSize, radius } from "../constants/theme";
+import { fontSize, radius } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 
 export default function Button({
   title,
@@ -17,13 +15,19 @@ export default function Button({
   variant = "primary",
   style,
 }) {
+  const { colors } = useTheme();
   const isOutline = variant === "outline";
 
   return (
     <TouchableOpacity
       style={[
         styles.button,
-        isOutline && styles.outline,
+        { backgroundColor: colors.primary },
+        isOutline && {
+          backgroundColor: "transparent",
+          borderWidth: 1.5,
+          borderColor: colors.primary,
+        },
         (disabled || loading) && styles.disabled,
         style,
       ]}
@@ -34,7 +38,12 @@ export default function Button({
       {loading ? (
         <ActivityIndicator color={isOutline ? colors.primary : colors.white} />
       ) : (
-        <Text style={[styles.text, isOutline && styles.outlineText]}>
+        <Text
+          style={[
+            styles.text,
+            { color: isOutline ? colors.primary : colors.white },
+          ]}
+        >
           {title}
         </Text>
       )}
@@ -44,18 +53,11 @@ export default function Button({
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: colors.primary,
     paddingVertical: 14,
     borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  outline: {
-    backgroundColor: "transparent",
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-  },
   disabled: { opacity: 0.6 },
-  text: { color: colors.white, fontSize: fontSize.subtitle, fontWeight: "600" },
-  outlineText: { color: colors.primary },
+  text: { fontSize: fontSize.subtitle, fontWeight: "600" },
 });

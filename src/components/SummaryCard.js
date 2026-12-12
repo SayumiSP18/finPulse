@@ -3,16 +3,19 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontSize, radius, shadow, spacing } from "../constants/theme";
+import { fontSize, radius, shadow, spacing } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { formatCurrency } from "../utils/formatters";
 
 export default function SummaryCard({ label, amount, color, icon }) {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: colors.card }]}>
       <View style={[styles.iconCircle, { backgroundColor: color + "22" }]}>
         <Ionicons name={icon} size={18} color={color} />
       </View>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
       <Text
         style={[styles.value, { color }]}
         numberOfLines={1}
@@ -27,7 +30,6 @@ export default function SummaryCard({ label, amount, color, icon }) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     ...shadow,
@@ -40,7 +42,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    color: colors.textMuted,
     fontSize: fontSize.small,
     marginTop: spacing.sm,
   },

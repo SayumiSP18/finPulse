@@ -4,7 +4,7 @@
 // Saving the same month + category again simply replaces the amount.
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -18,24 +18,19 @@ import Button from "../../components/Button";
 import CategoryChip from "../../components/CategoryChip";
 import InputField from "../../components/InputField";
 import { expenseCategories } from "../../constants/categories";
-import { colors, fontSize, radius, spacing } from "../../constants/theme";
+import { fontSize, radius, spacing } from "../../constants/theme";
 import { useBudgets } from "../../context/BudgetContext";
+import { useTheme } from "../../context/ThemeContext";
 import { monthLabel } from "../../utils/calculations";
 import { parseAmount } from "../../utils/validation";
-
-// "Overall" = the whole month's budget. It is saved with the category 'overall'.
-const overallOption = {
-  name: "Overall",
-  icon: "wallet-outline",
-  color: colors.primary,
-};
-const options = [overallOption, ...expenseCategories];
 
 export default function SetBudgetScreen() {
   const { month, category } = useLocalSearchParams();
   const router = useRouter();
+  const { colors, dark } = useTheme();
   const { budgets, saveBudget, deleteBudget } = useBudgets();
 
+  const activeMonth = month || "";
   const isEditing = Boolean(category);
   const startName = category
     ? category === "overall"
@@ -43,11 +38,19 @@ export default function SetBudgetScreen() {
       : category
     : "Overall";
 
+  const options = useMemo(
+    () => [
+      { name: "Overall", icon: "wallet-outline", color: colors.primary },
+      ...expenseCategories,
+    ],
+    [colors.primary],
+  );
+
   const [selected, setSelected] = useState(startName);
   const categoryKey = selected === "Overall" ? "overall" : selected;
 
   const existing = budgets.find(
-    (b) => b.month === month && b.category === (category || ""),
+    (b) => b.month === activeMonth && b.category === (category || ""),
   );
   const [amount, setAmount] = useState(existing ? String(existing.amount) : "");
   const [amountError, setAmountError] = useState("");
@@ -65,9 +68,9 @@ export default function SetBudgetScreen() {
     setAmountError("");
     setLoading(true);
     try {
-      await saveBudget(month, categoryKey, number);
+      await saveBudget(activeMonth, categoryKey, number);
       router.back();
-    } catch (e) {
+    } catch {
       setError("Could not save the budget. Please try again.");
     } finally {
       setLoading(false);
@@ -75,11 +78,12 @@ export default function SetBudgetScreen() {
   };
 
   const handleDelete = async () => {
+    if (!existing) return;
     setLoading(true);
     try {
       await deleteBudget(existing.id);
       router.back();
-    } catch (e) {
+    } catch {
       setError("Could not delete the budget. Please try again.");
       setConfirming(false);
     } finally {
@@ -89,20 +93,34 @@ export default function SetBudgetScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.month}>{monthLabel(month)}</Text>
+        <Text style={[styles.month, { color: colors.text }]}>
+          {monthLabel(activeMonth)}
+        </Text>
 
-        {error ? <Text style={styles.formError}>{error}</Text> : null}
+        {error ? (
+          <Text
+            style={[
+              styles.formError,
+              {
+                backgroundColor: dark ? "#450A0A" : "#FEE2E2",
+                color: colors.expense,
+              },
+            ]}
+          >
+            {error}
+          </Text>
+        ) : null}
 
-        <Text style={styles.label}>Budget for</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Budget for</Text>
         {isEditing ? (
-          <Text style={styles.fixedCategory}>
+          <Text style={[styles.fixedCategory, { color: colors.primary }]}>
             {selected === "Overall" ? "Overall monthly budget" : selected}
           </Text>
         ) : (
@@ -142,24 +160,50 @@ export default function SetBudgetScreen() {
                 style={styles.deleteBtn}
                 onPress={() => setConfirming(true)}
               >
-                <Text style={styles.deleteText}>Delete Budget</Text>
+                <Text style={[styles.deleteText, { color: colors.expense }]}>
+                  Delete Budget
+                </Text>
               </TouchableOpacity>
             ) : (
-              <View style={styles.confirmBox}>
-                <Text style={styles.confirmText}>Delete this budget?</Text>
+              <View
+                style={[
+                  styles.confirmBox,
+                  { backgroundColor: dark ? "#450A0A" : "#FEE2E2" },
+                ]}
+              >
+                <Text style={[styles.confirmText, { color: colors.text }]}>
+                  Delete this budget?
+                </Text>
                 <View style={styles.confirmRow}>
                   <TouchableOpacity
-                    style={[styles.confirmBtn, styles.cancel]}
+                    style={[
+                      styles.confirmBtn,
+                      styles.cancel,
+                      { backgroundColor: colors.card },
+                    ]}
                     onPress={() => setConfirming(false)}
                   >
-                    <Text style={styles.cancelText}>Cancel</Text>
+                    <Text style={[styles.cancelText, { color: colors.text }]}>
+                      Cancel
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.confirmBtn, styles.confirmDelete]}
+                    style={[
+                      styles.confirmBtn,
+                      styles.confirmDelete,
+                      { backgroundColor: colors.expense },
+                    ]}
                     onPress={handleDelete}
                     disabled={loading}
                   >
-                    <Text style={styles.confirmDeleteText}>Yes, delete</Text>
+                    <Text
+                      style={[
+                        styles.confirmDeleteText,
+                        { color: colors.white },
+                      ]}
+                    >
+                      Yes, delete
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -172,17 +216,14 @@ export default function SetBudgetScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   container: { padding: spacing.xl, paddingBottom: 60 },
   month: {
     fontSize: fontSize.title,
     fontWeight: "700",
-    color: colors.text,
     marginBottom: spacing.lg,
   },
   formError: {
-    backgroundColor: "#FEE2E2",
-    color: colors.expense,
     padding: spacing.md,
     borderRadius: radius.md,
     marginBottom: spacing.lg,
@@ -191,12 +232,10 @@ const styles = StyleSheet.create({
   label: {
     fontSize: fontSize.body,
     fontWeight: "600",
-    color: colors.text,
     marginBottom: spacing.sm,
   },
   fixedCategory: {
     fontSize: fontSize.subtitle,
-    color: colors.primary,
     fontWeight: "700",
   },
   chips: { flexDirection: "row", flexWrap: "wrap" },
@@ -206,18 +245,15 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   deleteText: {
-    color: colors.expense,
     fontSize: fontSize.subtitle,
     fontWeight: "600",
   },
   confirmBox: {
     marginTop: spacing.lg,
     padding: spacing.lg,
-    backgroundColor: "#FEE2E2",
     borderRadius: radius.md,
   },
   confirmText: {
-    color: colors.text,
     textAlign: "center",
     marginBottom: spacing.md,
   },
@@ -228,8 +264,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: "center",
   },
-  cancel: { backgroundColor: colors.white, marginRight: spacing.sm },
-  cancelText: { color: colors.text, fontWeight: "600" },
-  confirmDelete: { backgroundColor: colors.expense, marginLeft: spacing.sm },
-  confirmDeleteText: { color: colors.white, fontWeight: "600" },
+  cancel: { marginRight: spacing.sm },
+  cancelText: { fontWeight: "600" },
+  confirmDelete: { marginLeft: spacing.sm },
+  confirmDeleteText: { fontWeight: "600" },
 });

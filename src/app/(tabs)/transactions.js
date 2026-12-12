@@ -20,13 +20,8 @@ import {
   expenseCategories,
   incomeCategories,
 } from "../../constants/categories";
-import {
-  colors,
-  fontSize,
-  radius,
-  shadow,
-  spacing,
-} from "../../constants/theme";
+import { fontSize, radius, shadow, spacing } from "../../constants/theme";
+import { useTheme } from "../../context/ThemeContext";
 import { useTransactions } from "../../context/TransactionContext";
 import { filterTransactions } from "../../utils/filters";
 
@@ -35,8 +30,6 @@ const TYPE_OPTIONS = [
   { key: "income", label: "Income" },
   { key: "expense", label: "Expense" },
 ];
-
-const allChip = { name: "All", icon: "apps-outline", color: colors.primary };
 
 // Which categories to offer, depending on the selected type
 function categoriesFor(type) {
@@ -52,11 +45,17 @@ function categoriesFor(type) {
 
 export default function TransactionsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { transactions, loading, error } = useTransactions();
 
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [category, setCategory] = useState("All");
+
+  const allChip = useMemo(
+    () => ({ name: "All", icon: "apps-outline", color: colors.primary }),
+    [colors.primary],
+  );
 
   const filtered = useMemo(
     () => filterTransactions(transactions, { search, type, category }),
@@ -84,20 +83,27 @@ export default function TransactionsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search and filter bar */}
-      <View style={styles.filterBar}>
-        <View style={styles.searchBox}>
+      <View
+        style={[
+          styles.filterBar,
+          { backgroundColor: colors.card, borderBottomColor: colors.border },
+        ]}
+      >
+        <View
+          style={[styles.searchBox, { backgroundColor: colors.background }]}
+        >
           <Ionicons name="search-outline" size={18} color={colors.textMuted} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: colors.text }]}
             placeholder="Search category, note, amount or date"
             placeholderTextColor={colors.textMuted}
             value={search}
@@ -116,25 +122,30 @@ export default function TransactionsScreen() {
         </View>
 
         <View style={styles.typeRow}>
-          {TYPE_OPTIONS.map((option) => (
-            <TouchableOpacity
-              key={option.key}
-              style={[
-                styles.typePill,
-                type === option.key && styles.typePillActive,
-              ]}
-              onPress={() => changeType(option.key)}
-            >
-              <Text
+          {TYPE_OPTIONS.map((option) => {
+            const active = type === option.key;
+            return (
+              <TouchableOpacity
+                key={option.key}
                 style={[
-                  styles.typeText,
-                  type === option.key && styles.typeTextActive,
+                  styles.typePill,
+                  { backgroundColor: colors.background },
+                  active && { backgroundColor: colors.primary },
                 ]}
+                onPress={() => changeType(option.key)}
               >
-                {option.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[
+                    styles.typeText,
+                    { color: colors.textMuted },
+                    active && { color: colors.white },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         <ScrollView
@@ -154,17 +165,21 @@ export default function TransactionsScreen() {
 
         {isFiltering && (
           <View style={styles.resultRow}>
-            <Text style={styles.resultText}>
+            <Text style={[styles.resultText, { color: colors.textMuted }]}>
               {filtered.length} of {transactions.length} transactions
             </Text>
             <TouchableOpacity onPress={clearFilters}>
-              <Text style={styles.clearText}>Clear filters</Text>
+              <Text style={[styles.clearText, { color: colors.primary }]}>
+                Clear filters
+              </Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, { color: colors.expense }]}>{error}</Text>
+      ) : null}
 
       <FlatList
         data={filtered}
@@ -181,10 +196,10 @@ export default function TransactionsScreen() {
               size={56}
               color={colors.textMuted}
             />
-            <Text style={styles.emptyTitle}>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
               {isFiltering ? "No matching transactions" : "No transactions yet"}
             </Text>
-            <Text style={styles.emptyText}>
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
               {isFiltering
                 ? "Try a different search or clear the filters."
                 : "Tap the + button to add your first one."}
@@ -194,7 +209,7 @@ export default function TransactionsScreen() {
       />
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: colors.primary }]}
         onPress={() => router.push("/transaction/add")}
         activeOpacity={0.85}
       >
@@ -205,23 +220,19 @@ export default function TransactionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
   filterBar: {
-    backgroundColor: colors.card,
     padding: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.background,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
@@ -231,46 +242,38 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginLeft: spacing.sm,
     fontSize: fontSize.body,
-    color: colors.text,
   },
   typeRow: { flexDirection: "row", marginBottom: spacing.sm },
   typePill: {
     paddingVertical: 6,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
-    backgroundColor: colors.background,
     marginRight: spacing.sm,
   },
-  typePillActive: { backgroundColor: colors.primary },
   typeText: {
-    color: colors.textMuted,
     fontWeight: "600",
     fontSize: fontSize.body,
   },
-  typeTextActive: { color: colors.white },
   chipScroll: { flexGrow: 0 },
   resultRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  resultText: { color: colors.textMuted, fontSize: fontSize.small },
+  resultText: { fontSize: fontSize.small },
   clearText: {
-    color: colors.primary,
     fontWeight: "600",
     fontSize: fontSize.small,
   },
   list: { padding: spacing.lg, paddingBottom: 100 },
-  error: { color: colors.expense, textAlign: "center", padding: spacing.md },
+  error: { textAlign: "center", padding: spacing.md },
   empty: { alignItems: "center", marginTop: 60 },
   emptyTitle: {
     fontSize: fontSize.title,
     fontWeight: "700",
-    color: colors.text,
     marginTop: spacing.lg,
   },
   emptyText: {
-    color: colors.textMuted,
     marginTop: spacing.xs,
     textAlign: "center",
   },
@@ -281,7 +284,6 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     ...shadow,

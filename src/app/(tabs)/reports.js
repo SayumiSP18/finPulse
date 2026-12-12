@@ -15,13 +15,8 @@ import {
 import CategoryDonut from "../../components/CategoryDonut";
 import IncomeExpenseChart from "../../components/IncomeExpenseChart";
 import TransactionItem from "../../components/TransactionItem";
-import {
-  colors,
-  fontSize,
-  radius,
-  shadow,
-  spacing,
-} from "../../constants/theme";
+import { fontSize, radius, shadow, spacing } from "../../constants/theme";
+import { useTheme } from "../../context/ThemeContext";
 import { useTransactions } from "../../context/TransactionContext";
 import {
   addDays,
@@ -52,11 +47,15 @@ const VIEWS = [
 
 // A small tile used in the monthly overview
 function StatTile({ label, value, color }) {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.tile}>
-      <Text style={styles.tileLabel}>{label}</Text>
+    <View style={[styles.tile, { backgroundColor: colors.card }]}>
+      <Text style={[styles.tileLabel, { color: colors.textMuted }]}>
+        {label}
+      </Text>
       <Text
-        style={[styles.tileValue, color && { color }]}
+        style={[styles.tileValue, { color: color || colors.text }]}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
@@ -68,6 +67,7 @@ function StatTile({ label, value, color }) {
 
 export default function ReportsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { transactions, loading } = useTransactions();
 
   const [view, setView] = useState("daily");
@@ -142,7 +142,7 @@ export default function ReportsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -151,28 +151,35 @@ export default function ReportsScreen() {
   const { totals } = report;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Daily / Weekly / Monthly switch */}
-      <View style={styles.segment}>
-        {VIEWS.map((v) => (
-          <TouchableOpacity
-            key={v.key}
-            style={[
-              styles.segmentBtn,
-              view === v.key && styles.segmentBtnActive,
-            ]}
-            onPress={() => setView(v.key)}
-          >
-            <Text
+      <View style={[styles.segment, { backgroundColor: colors.border }]}>
+        {VIEWS.map((v) => {
+          const active = view === v.key;
+          return (
+            <TouchableOpacity
+              key={v.key}
               style={[
-                styles.segmentText,
-                view === v.key && styles.segmentTextActive,
+                styles.segmentBtn,
+                active && { backgroundColor: colors.primary },
               ]}
+              onPress={() => setView(v.key)}
             >
-              {v.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[
+                  styles.segmentText,
+                  { color: colors.textMuted },
+                  active && { color: colors.white },
+                ]}
+              >
+                {v.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Previous / next period */}
@@ -180,28 +187,42 @@ export default function ReportsScreen() {
         <TouchableOpacity onPress={goPrevious} style={styles.arrow}>
           <Ionicons name="chevron-back" size={22} color={colors.primary} />
         </TouchableOpacity>
-        <Text style={styles.navLabel}>{report.label}</Text>
+        <Text style={[styles.navLabel, { color: colors.text }]}>
+          {report.label}
+        </Text>
         <TouchableOpacity onPress={goNext} style={styles.arrow}>
           <Ionicons name="chevron-forward" size={22} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
       {/* Summary */}
-      <View style={[styles.card, styles.summaryRow]}>
+      <View
+        style={[
+          styles.card,
+          styles.summaryRow,
+          { backgroundColor: colors.card },
+        ]}
+      >
         <View style={styles.summaryItem}>
-          <Text style={styles.summaryLabel}>Income</Text>
+          <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+            Income
+          </Text>
           <Text style={[styles.summaryValue, { color: colors.income }]}>
             {formatCurrency(totals.income)}
           </Text>
         </View>
         <View style={styles.summaryItem}>
-          <Text style={styles.summaryLabel}>Expenses</Text>
+          <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+            Expenses
+          </Text>
           <Text style={[styles.summaryValue, { color: colors.expense }]}>
             {formatCurrency(totals.expense)}
           </Text>
         </View>
         <View style={styles.summaryItem}>
-          <Text style={styles.summaryLabel}>Net</Text>
+          <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+            Net
+          </Text>
           <Text
             style={[
               styles.summaryValue,
@@ -216,7 +237,9 @@ export default function ReportsScreen() {
       {/* Monthly financial overview */}
       {view === "monthly" && report.overview && (
         <>
-          <Text style={styles.sectionTitle}>Monthly overview</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Monthly overview
+          </Text>
           <View style={styles.tiles}>
             <StatTile
               label="Savings rate"
@@ -262,29 +285,35 @@ export default function ReportsScreen() {
       {/* Charts */}
       {report.series && (
         <>
-          <Text style={styles.sectionTitle}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
             {view === "weekly"
               ? "Income vs expenses by day"
               : "Income vs expenses (6 months)"}
           </Text>
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
             <IncomeExpenseChart data={report.series} />
           </View>
         </>
       )}
 
       {/* Category report */}
-      <Text style={styles.sectionTitle}>Spending by category</Text>
-      <View style={styles.card}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        Spending by category
+      </Text>
+      <View style={[styles.card, { backgroundColor: colors.card }]}>
         <CategoryDonut data={report.breakdown} />
       </View>
 
       {/* Daily: list the day's transactions */}
       {view === "daily" && (
         <>
-          <Text style={styles.sectionTitle}>Transactions</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Transactions
+          </Text>
           {report.list.length === 0 ? (
-            <Text style={styles.emptyText}>No transactions on this day.</Text>
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+              No transactions on this day.
+            </Text>
           ) : (
             report.list.map((item) => (
               <TransactionItem
@@ -301,17 +330,15 @@ export default function ReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: 40 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.border,
     borderRadius: radius.md,
     padding: 4,
   },
@@ -321,13 +348,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     alignItems: "center",
   },
-  segmentBtnActive: { backgroundColor: colors.primary },
   segmentText: {
     fontWeight: "600",
-    color: colors.textMuted,
     fontSize: fontSize.body,
   },
-  segmentTextActive: { color: colors.white },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -340,22 +364,19 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: fontSize.subtitle,
     fontWeight: "700",
-    color: colors.text,
   },
   card: {
-    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     ...shadow,
   },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
   summaryItem: { flex: 1 },
-  summaryLabel: { color: colors.textMuted, fontSize: fontSize.small },
+  summaryLabel: { fontSize: fontSize.small },
   summaryValue: { fontSize: fontSize.body, fontWeight: "700", marginTop: 2 },
   sectionTitle: {
     fontSize: fontSize.subtitle,
     fontWeight: "700",
-    color: colors.text,
     marginTop: spacing.xl,
     marginBottom: spacing.md,
   },
@@ -366,21 +387,18 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: "48%",
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
     ...shadow,
   },
-  tileLabel: { color: colors.textMuted, fontSize: fontSize.small },
+  tileLabel: { fontSize: fontSize.small },
   tileValue: {
     fontSize: fontSize.subtitle,
     fontWeight: "700",
-    color: colors.text,
     marginTop: 2,
   },
   emptyText: {
-    color: colors.textMuted,
     textAlign: "center",
     paddingVertical: spacing.lg,
   },

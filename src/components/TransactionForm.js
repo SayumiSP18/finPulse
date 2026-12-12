@@ -1,8 +1,3 @@
-// src/components/TransactionForm.js
-// Used by BOTH the Add screen and the Edit screen.
-//   initial  = existing transaction (Edit) or null (Add)
-//   onSubmit = function called with the valid form data
-//   children = extra content shown under the button (the Delete section on Edit)
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -14,7 +9,8 @@ import {
   View,
 } from "react-native";
 import { expenseCategories, incomeCategories } from "../constants/categories";
-import { colors, fontSize, radius, spacing } from "../constants/theme";
+import { fontSize, radius, spacing } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import {
   daysAgoString,
   isValidDateString,
@@ -29,11 +25,14 @@ export default function TransactionForm({
   initial,
   onSubmit,
   submitLabel,
-  loading,
+  loading = false,
   errorMessage,
   children,
 }) {
-  const [type, setType] = useState(initial?.type || "expense");
+  const { colors, dark } = useTheme();
+  const [type, setType] = useState(
+    initial?.type === "income" ? "income" : "expense",
+  );
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [category, setCategory] = useState(initial?.category || "");
   const [description, setDescription] = useState(initial?.description || "");
@@ -42,7 +41,6 @@ export default function TransactionForm({
 
   const categories = type === "income" ? incomeCategories : expenseCategories;
 
-  // Income and expense have different categories, so reset the choice when switching
   const changeType = (newType) => {
     setType(newType);
     setCategory("");
@@ -73,7 +71,7 @@ export default function TransactionForm({
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
@@ -81,7 +79,7 @@ export default function TransactionForm({
         keyboardShouldPersistTaps="handled"
       >
         {/* Income / Expense switch */}
-        <View style={styles.toggle}>
+        <View style={[styles.toggle, { backgroundColor: colors.border }]}>
           <TouchableOpacity
             style={[
               styles.toggleBtn,
@@ -92,7 +90,8 @@ export default function TransactionForm({
             <Text
               style={[
                 styles.toggleText,
-                type === "expense" && styles.toggleTextActive,
+                { color: colors.textMuted },
+                type === "expense" && { color: colors.white },
               ]}
             >
               Expense
@@ -108,7 +107,8 @@ export default function TransactionForm({
             <Text
               style={[
                 styles.toggleText,
-                type === "income" && styles.toggleTextActive,
+                { color: colors.textMuted },
+                type === "income" && { color: colors.white },
               ]}
             >
               Income
@@ -117,7 +117,17 @@ export default function TransactionForm({
         </View>
 
         {errorMessage ? (
-          <Text style={styles.formError}>{errorMessage}</Text>
+          <Text
+            style={[
+              styles.formError,
+              {
+                backgroundColor: dark ? "#450A0A" : "#FEE2E2",
+                color: colors.expense,
+              },
+            ]}
+          >
+            {errorMessage}
+          </Text>
         ) : null}
 
         <InputField
@@ -129,7 +139,7 @@ export default function TransactionForm({
           keyboardType="decimal-pad"
         />
 
-        <Text style={styles.label}>Category</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Category</Text>
         <View style={styles.chips}>
           {categories.map((c) => (
             <CategoryChip
@@ -141,7 +151,9 @@ export default function TransactionForm({
           ))}
         </View>
         {errors.category ? (
-          <Text style={styles.error}>{errors.category}</Text>
+          <Text style={[styles.error, { color: colors.expense }]}>
+            {errors.category}
+          </Text>
         ) : null}
 
         <View style={{ height: spacing.lg }} />
@@ -163,16 +175,20 @@ export default function TransactionForm({
         />
         <View style={styles.quickDates}>
           <TouchableOpacity
-            style={styles.quickBtn}
+            style={[styles.quickBtn, { backgroundColor: colors.primaryLight }]}
             onPress={() => setDate(todayString())}
           >
-            <Text style={styles.quickText}>Today</Text>
+            <Text style={[styles.quickText, { color: colors.primary }]}>
+              Today
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.quickBtn}
+            style={[styles.quickBtn, { backgroundColor: colors.primaryLight }]}
             onPress={() => setDate(daysAgoString(1))}
           >
-            <Text style={styles.quickText}>Yesterday</Text>
+            <Text style={[styles.quickText, { color: colors.primary }]}>
+              Yesterday
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -185,11 +201,10 @@ export default function TransactionForm({
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   container: { padding: spacing.xl, paddingBottom: 60 },
   toggle: {
     flexDirection: "row",
-    backgroundColor: colors.border,
     borderRadius: radius.md,
     padding: 4,
     marginBottom: spacing.xl,
@@ -203,12 +218,8 @@ const styles = StyleSheet.create({
   toggleText: {
     fontSize: fontSize.subtitle,
     fontWeight: "600",
-    color: colors.textMuted,
   },
-  toggleTextActive: { color: colors.white },
   formError: {
-    backgroundColor: "#FEE2E2",
-    color: colors.expense,
     padding: spacing.md,
     borderRadius: radius.md,
     marginBottom: spacing.lg,
@@ -217,11 +228,10 @@ const styles = StyleSheet.create({
   label: {
     fontSize: fontSize.body,
     fontWeight: "600",
-    color: colors.text,
     marginBottom: spacing.sm,
   },
   chips: { flexDirection: "row", flexWrap: "wrap" },
-  error: { color: colors.expense, fontSize: fontSize.small },
+  error: { fontSize: fontSize.small },
   quickDates: {
     flexDirection: "row",
     marginTop: -spacing.sm,
@@ -230,12 +240,10 @@ const styles = StyleSheet.create({
   quickBtn: {
     paddingVertical: 6,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.primaryLight,
     borderRadius: radius.pill,
     marginRight: spacing.sm,
   },
   quickText: {
-    color: colors.primary,
     fontWeight: "600",
     fontSize: fontSize.small,
   },

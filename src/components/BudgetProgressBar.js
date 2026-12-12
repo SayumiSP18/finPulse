@@ -3,7 +3,8 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { colors, fontSize, radius, shadow, spacing } from "../constants/theme";
+import { fontSize, radius, shadow, spacing } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { getBudgetStatus } from "../utils/calculations";
 import { formatCurrency } from "../utils/formatters";
 
@@ -15,6 +16,7 @@ export default function BudgetProgressBar({
   budget,
   onPress,
 }) {
+  const { colors } = useTheme();
   const { percent, remaining, status } = getBudgetStatus(spent, budget);
 
   const barColor =
@@ -23,11 +25,11 @@ export default function BudgetProgressBar({
       : status === "warning"
         ? colors.warning
         : color || colors.primary;
-  const barWidth = Math.min(percent, 100); // the bar never grows past 100%
+  const barWidth = Math.min(percent, 100);
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { backgroundColor: colors.card }]}
       onPress={onPress}
       disabled={!onPress}
       activeOpacity={0.8}
@@ -36,13 +38,13 @@ export default function BudgetProgressBar({
         <View style={[styles.iconCircle, { backgroundColor: barColor + "22" }]}>
           <Ionicons name={icon} size={20} color={barColor} />
         </View>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
         <Text style={[styles.percent, { color: barColor }]}>
           {Math.round(percent)}%
         </Text>
       </View>
 
-      <View style={styles.track}>
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
         <View
           style={[
             styles.fill,
@@ -52,7 +54,7 @@ export default function BudgetProgressBar({
       </View>
 
       <View style={styles.amounts}>
-        <Text style={styles.amountText}>
+        <Text style={[styles.amountText, { color: colors.textMuted }]}>
           {formatCurrency(spent)} of {formatCurrency(budget)}
         </Text>
         <Text
@@ -85,7 +87,6 @@ export default function BudgetProgressBar({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
@@ -108,12 +109,10 @@ const styles = StyleSheet.create({
     marginLeft: spacing.md,
     fontSize: fontSize.subtitle,
     fontWeight: "600",
-    color: colors.text,
   },
   percent: { fontSize: fontSize.subtitle, fontWeight: "700" },
   track: {
     height: 10,
-    backgroundColor: colors.border,
     borderRadius: radius.pill,
     overflow: "hidden",
   },
@@ -123,7 +122,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: spacing.sm,
   },
-  amountText: { fontSize: fontSize.small, color: colors.textMuted },
+  amountText: { fontSize: fontSize.small },
   message: {
     marginTop: spacing.sm,
     fontSize: fontSize.small,

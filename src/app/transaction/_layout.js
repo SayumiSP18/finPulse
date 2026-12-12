@@ -1,10 +1,13 @@
 // src/app/transaction/_layout.js
 import { Stack } from "expo-router";
-import { colors } from "../../constants/theme";
+import { useTheme } from "../../context/ThemeContext";
 
 export default function TransactionLayout() {
+  const { colors } = useTheme();
+
   return (
     <Stack
+      id="transaction-stack"
       screenOptions={{
         headerShown: true,
         headerStyle: { backgroundColor: colors.primary },

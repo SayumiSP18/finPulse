@@ -3,13 +3,17 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity } from "react-native";
-import { colors, fontSize, radius, spacing } from "../constants/theme";
+import { fontSize, radius, spacing } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 
-export default function CategoryChip({ category, selected, onPress }) {
+export default function CategoryChip({ category, selected = false, onPress }) {
+  const { colors } = useTheme();
+
   return (
     <TouchableOpacity
       style={[
         styles.chip,
+        { borderColor: colors.border, backgroundColor: colors.card },
         selected && {
           backgroundColor: category.color,
           borderColor: category.color,
@@ -23,7 +27,9 @@ export default function CategoryChip({ category, selected, onPress }) {
         size={16}
         color={selected ? colors.white : category.color}
       />
-      <Text style={[styles.text, selected && { color: colors.white }]}>
+      <Text
+        style={[styles.text, { color: selected ? colors.white : colors.text }]}
+      >
         {category.name}
       </Text>
     </TouchableOpacity>
@@ -38,15 +44,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
     marginRight: spacing.sm,
     marginBottom: spacing.sm,
   },
   text: {
     marginLeft: spacing.xs,
     fontSize: fontSize.body,
-    color: colors.text,
     fontWeight: "500",
   },
 });
